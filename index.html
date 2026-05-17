@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Global | Premier QA & Engineering</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            /* These will be overwritten by CMS dynamically */
+            --bg-main: #030305; --bg-glass: rgba(15, 15, 20, 0.6); --border-glass: rgba(0, 243, 255, 0.15);
+            --primary-neon: #00f3ff; --secondary-neon: #b300ff; --success: #39ff14; --text-main: #e2e8f0; --text-muted: #94a3b8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; scroll-behavior: smooth; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-main); overflow-x: hidden; transition: background-color 0.5s ease; }
+        h1, h2, h3, h4, .logo, .stat-number { font-family: 'Rajdhani', sans-serif; text-transform: uppercase; }
+        a { text-decoration: none; color: inherit; }
+
+        .global-bg-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; pointer-events: none; z-index: -2; background-image: radial-gradient(circle at 10% 20%, rgba(179, 0, 255, 0.05), transparent 30%), radial-gradient(circle at 90% 80%, rgba(0, 243, 255, 0.05), transparent 30%); }
+
+        /* --- PRELOADER --- */
+        #preloader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-main); z-index: 99999; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.8s ease; }
+        .spinner-logo { font-size: 4rem; font-family: 'Rajdhani'; font-weight: 700; color: #fff; letter-spacing: 4px; animation: pulse 1.5s infinite; }
+        .spinner-logo span { color: var(--primary-neon); text-shadow: 0 0 20px var(--primary-neon); }
+        .loading-bar { width: 250px; height: 4px; background: rgba(255,255,255,0.1); margin-top: 30px; border-radius: 2px; overflow: hidden; position: relative; }
+        .loading-progress { width: 0%; height: 100%; background: linear-gradient(90deg, var(--primary-neon), var(--secondary-neon)); animation: loadBar 2s ease forwards; box-shadow: 0 0 10px var(--primary-neon); }
+        @keyframes pulse { 0% { transform: scale(1); opacity: 0.8; } 50% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1); opacity: 0.8; } }
+        @keyframes loadBar { 0% { width: 0%; } 100% { width: 100%; } }
+
+        /* --- SCROLL PROGRESS --- */
+        #scroll-progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--primary-neon); width: 0%; z-index: 100000; box-shadow: 0 0 10px var(--primary-neon); transition: width 0.1s; }
+
+        /* Animations & Glassmorphism */
+        .fade-in-up { opacity: 0; transform: translateY(40px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+        .fade-in-up.visible { opacity: 1; transform: translateY(0); }
+        .glass-panel { background: var(--bg-glass); backdrop-filter: blur(16px); border: 1px solid var(--border-glass); border-radius: 12px; transition: all 0.4s ease; position: relative; overflow: hidden; }
+        .glass-panel:hover { transform: translateY(-10px) scale(1.02); box-shadow: 0 15px 35px rgba(0, 243, 255, 0.1); border-color: var(--primary-neon); }
+
+        /* Navigation */
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 1rem 5%; position: fixed; width: 100%; top: 0; z-index: 1000; background: rgba(0,0,0, 0.5); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .logo { font-size: 1.8rem; font-weight: 700; letter-spacing: 2px; } .logo span { color: var(--primary-neon); text-shadow: 0 0 10px rgba(0, 243, 255, 0.4); }
+        .nav-links { display: flex; gap: 2rem; } .nav-links a { font-weight: 600; font-size: 0.9rem; transition: 0.3s; color: var(--text-muted); } .nav-links a:hover { color: var(--primary-neon); }
+        
+        .cta-btn { background: linear-gradient(45deg, var(--primary-neon), var(--secondary-neon)); color: #000; padding: 0.8rem 1.8rem; font-weight: 700; border-radius: 4px; border: none; cursor: pointer; transition: 0.3s; font-family: 'Inter'; text-transform: uppercase; letter-spacing: 1px; }
+        .cta-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(179, 0, 255, 0.4); }
+        .cta-btn.success { background: rgba(57, 255, 20, 0.1); border: 1px solid var(--success); color: var(--success); box-shadow: none; pointer-events: none; }
+        .btn-outline { background: transparent; border: 2px solid var(--primary-neon); color: #fff; }
+
+        /* Sections Structure */
+        section { padding: 8rem 5%; position: relative; z-index: 1; transition: background 0.5s ease; background-size: cover; background-position: center; background-attachment: fixed; }
+        .section-header { text-align: center; margin-bottom: 4rem; position: relative; z-index: 2; }
+        .section-title { font-size: 3rem; margin-bottom: 1rem; color: inherit; }
+        .section-subtitle { color: var(--primary-neon); letter-spacing: 2px; font-family: 'Rajdhani'; }
+
+        /* Section Overlays for text readability */
+        .section-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 0; display: none; }
+        section.has-bg .section-overlay { display: block; }
+        section > div { position: relative; z-index: 2; }
+
+        /* Hero */
+        header#home { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 0 5%; position: relative; background-size: cover; background-position: center; background-attachment: fixed; }
+        header#home::before { content: ''; position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.4); z-index: 1;}
+        header#home h1 { font-size: clamp(3rem, 6vw, 6rem); line-height: 1.1; margin-bottom: 1.5rem; position: relative; z-index: 2;}
+        header#home h1 span { background: -webkit-linear-gradient(45deg, var(--primary-neon), var(--secondary-neon)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .emotional-tagline { font-size: 1.2rem; font-weight: 300; margin-bottom: 3rem; max-width: 800px; position: relative; z-index: 2; }
+
+        /* Marquee */
+        .marquee-container { display: flex; width: 200%; animation: scroll 20s linear infinite; background: rgba(0,0,0,0.4); padding: 1.5rem 0; border-top: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .marquee-content { display: flex; justify-content: space-around; width: 100%; align-items: center; }
+        .marquee-item { font-family: 'Rajdhani', sans-serif; font-size: 1.5rem; color: rgba(255,255,255,0.4); font-weight: 700; transition: 0.3s; }
+        .marquee-item:hover { color: var(--primary-neon); }
+        @keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+        /* Grids */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; }
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem; text-align: center; }
+
+        .industry-card { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.05); padding: 2rem; border-radius: 8px; text-align: center; transition: 0.3s; }
+        .industry-card:hover { border-color: var(--secondary-neon); background: var(--bg-glass); }
+        .industry-card i { font-size: 2.5rem; color: var(--primary-neon); margin-bottom: 1rem; transition: 0.3s; }
+        
+        .job-card { padding: 2rem; display: flex; flex-direction: column; border-top: 3px solid var(--primary-neon); transition: 0.3s; }
+        .job-card h3 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+        .job-desc { font-size: 0.95rem; margin-bottom: 2rem; flex: 1; line-height: 1.8; }
+
+        /* Dynamic Image Cards */
+        .case-study { height: 250px; background-size: cover; background-position: center; border-radius: 12px; position: relative; display: flex; align-items: flex-end; padding: 2rem; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); transition: 0.4s; }
+        .case-study::before { content: ''; position: absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(transparent, rgba(0,0,0,0.9)); transition: 0.4s; }
+        .case-study:hover { transform: scale(1.03); border-color: var(--primary-neon); }
+        .case-study:hover::before { background: linear-gradient(transparent, rgba(0,0,0,0.7)); }
+        .case-content { position: relative; z-index: 1; }
+        .case-content h3 { color: #fff; font-size: 1.5rem; margin-bottom: 0.2rem; }
+        .case-content p { color: var(--primary-neon); font-size: 0.9rem; font-weight: bold; }
+
+        /* Forms */
+        .form-group { margin-bottom: 1.5rem; text-align: left; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-size: 0.9rem; font-weight: 600; opacity: 0.8; }
+        .form-control { width: 100%; padding: 1rem; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); color: inherit; border-radius: 4px; transition: 0.3s; }
+        .form-control:focus { outline: none; border-color: var(--primary-neon); }
+
+        /* CHATBOT */
+        #live-chat { position: fixed; bottom: 30px; right: 30px; background: var(--primary-neon); width: 65px; height: 65px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.8rem; color: #000; cursor: pointer; box-shadow: 0 5px 25px rgba(0, 243, 255, 0.4); z-index: 1000; transition: 0.3s; }
+        #live-chat:hover { transform: scale(1.1); background: #fff; }
+        .chat-window { position: fixed; bottom: 110px; right: 30px; width: 350px; height: 450px; background: var(--bg-glass); backdrop-filter: blur(16px); border: 1px solid var(--border-glass); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; z-index: 1000; opacity: 0; pointer-events: none; transform: translateY(20px); transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 10px 40px rgba(0,0,0,0.8); }
+        .chat-window.active { opacity: 1; pointer-events: all; transform: translateY(0); }
+        .chat-header { background: rgba(0,0,0,0.7); padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center; color: var(--primary-neon); font-weight: bold; font-family: 'Rajdhani'; font-size: 1.2rem; }
+        .chat-messages { flex: 1; padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; scroll-behavior: smooth; }
+        .message { max-width: 85%; padding: 0.8rem 1rem; border-radius: 8px; font-size: 0.9rem; line-height: 1.4; word-wrap: break-word; color: #fff; }
+        .message.bot { background: rgba(0, 243, 255, 0.1); border: 1px solid rgba(0, 243, 255, 0.2); align-self: flex-start; border-bottom-left-radius: 0; }
+        .message.user { background: rgba(179, 0, 255, 0.1); border: 1px solid rgba(179, 0, 255, 0.2); align-self: flex-end; border-bottom-right-radius: 0; }
+        .chat-input { display: flex; padding: 1rem; background: rgba(0,0,0,0.6); border-top: 1px solid rgba(255,255,255,0.05); }
+        .chat-input input { flex: 1; background: transparent; border: none; color: #fff; outline: none; }
+        .chat-input button { background: var(--primary-neon); color: #000; border: none; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; }
+
+        /* Modal */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); z-index: 9999; display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: 0.3s; }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal-content { background: var(--bg-glass); border: 1px solid var(--border-glass); padding: 3rem; border-radius: 12px; width: 100%; max-width: 500px; transform: translateY(50px); transition: 0.4s; max-height: 90vh; overflow-y: auto; color: #fff;}
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        .close-btn { float: right; cursor: pointer; color: var(--text-muted); font-size: 1.5rem; }
+        
+        /* FOOTER BASE */
+        footer { padding: 4rem 5%; text-align: center; position: relative; background-size: cover; background-position: center; background-attachment: fixed; }
+        footer::before { content: ''; position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.8); z-index: 1;}
+        footer > * { position: relative; z-index: 2; }
+        
+        @media (max-width: 900px) { .nav-links { display: none; } .grid-2 { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <div class="global-bg-overlay"></div>
+
+    <div id="preloader">
+        <div class="spinner-logo">NEXUS<span>GLOBAL</span></div>
+        <div style="color: var(--text-muted); margin-top: 10px; font-family: 'Inter'; font-size: 0.9rem; letter-spacing: 2px;">INITIALIZING SECURE CONNECTION</div>
+        <div class="loading-bar"><div class="loading-progress"></div></div>
+    </div>
+
+    <div id="scroll-progress"></div>
+
+    <nav>
+        <div class="logo">NEXUS<span>GLOBAL</span></div>
+        <div class="nav-links">
+            <a href="#about">About</a>
+            <a href="#portfolio">Case Studies</a>
+            <a href="#careers">Careers</a>
+        </div>
+        <a href="#contact"><button class="cta-btn">Client Portal</button></a>
+    </nav>
+
+    <header id="home">
+        <h1 class="fade-in-up">Powering the Future <br><span>of Gaming</span></h1>
+        <p class="emotional-tagline fade-in-up" style="transition-delay: 0.2s;">Global Scale. AAA Quality. 24/7 Operations.</p>
+        
+        <div class="fade-in-up" style="transition-delay: 0.4s; position: relative; z-index: 2;">
+            <a href="#careers"><button class="cta-btn btn-outline" style="margin-right: 1rem;">View Open Roles</button></a>
+            <a href="#contact"><button class="cta-btn">Partner With Us</button></a>
+        </div>
+    </header>
+
+    <div class="marquee-container fade-in-up">
+        <div class="marquee-content"><div class="marquee-item">EPIC GAMES</div><div class="marquee-item">EA SPORTS</div><div class="marquee-item">UBISOFT</div><div class="marquee-item">SONY INTERACTIVE</div><div class="marquee-item">ROCKSTAR</div></div>
+        <div class="marquee-content"><div class="marquee-item">EPIC GAMES</div><div class="marquee-item">EA SPORTS</div><div class="marquee-item">UBISOFT</div><div class="marquee-item">SONY INTERACTIVE</div><div class="marquee-item">ROCKSTAR</div></div>
+    </div>
+
+    <section id="about" style="border-bottom: 1px solid var(--border-glass);">
+        <div class="grid-2">
+            <div class="fade-in-up">
+                <div class="section-subtitle">OUR STORY</div>
+                <h2 class="section-title" style="font-size: 2.5rem;">Your Game is Our Obsession</h2>
+                <p style="font-size: 1.1rem; margin-bottom: 1.5rem; line-height: 1.8;">We didn’t build Nexus to be just another corporate vendor; we built it because we know the heartbreak of a rocky launch. Founded by Abhijeet Pande, a passionate Game QA Engineer who spent years in the trenches of AAA live-ops, we are a hungry, agile startup built on a single promise: <strong>we treat your game like our own.</strong></p>
+                <ul style="list-style: none;">
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-heart" style="color: var(--primary-neon); margin-right: 10px;"></i> Unwavering Dedication to Your Vision</li>
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-handshake" style="color: var(--primary-neon); margin-right: 10px;"></i> A True Extension of Your Dev Team</li>
+                </ul>
+            </div>
+            <div id="storyImageContainer" class="glass-panel fade-in-up" style="height: 400px; display: flex; justify-content: center; align-items: center; background: radial-gradient(circle, rgba(0,243,255,0.1), transparent); background-size: cover; background-position: center;">
+                <i id="storyImageFallbackIcon" class="fa-solid fa-rocket" style="font-size: 10rem; color: rgba(255,255,255,0.05);"></i>
+            </div>
+        </div>
+    </section>
+
+    <section id="services">
+        <div class="section-overlay"></div>
+        <div class="section-header fade-in-up">
+            <div class="section-subtitle">ENTERPRISE SOLUTIONS</div>
+            <h2 class="section-title">End-to-End Capabilities</h2>
+        </div>
+        <div class="grid-3">
+            <div class="glass-panel fade-in-up" style="padding: 3rem 2rem;">
+                <i class="fa-solid fa-bug service-icon" style="font-size: 2.5rem; color: var(--primary-neon); margin-bottom: 1.5rem;"></i>
+                <h3 style="margin-bottom: 1rem; font-size: 1.5rem; color:inherit;">Game QA Testing</h3>
+                <p class="service-desc" style="opacity:0.8;">Functional, compliance, and regression testing across a massive physical matrix of PC, Console, Mobile, and VR hardware.</p>
+            </div>
+            <div class="glass-panel fade-in-up" style="padding: 3rem 2rem; transition-delay: 0.1s;">
+                <i class="fa-solid fa-language service-icon" style="font-size: 2.5rem; color: var(--primary-neon); margin-bottom: 1.5rem;"></i>
+                <h3 style="margin-bottom: 1rem; font-size: 1.5rem; color:inherit;">Localization & LQA</h3>
+                <p class="service-desc" style="opacity:0.8;">Native-speaker translation, cultural adaptation, and in-game linguistic QA across 15+ global regions.</p>
+            </div>
+            <div class="glass-panel fade-in-up" style="padding: 3rem 2rem; transition-delay: 0.2s;">
+                <i class="fa-solid fa-headset service-icon" style="font-size: 2.5rem; color: var(--primary-neon); margin-bottom: 1.5rem;"></i>
+                <h3 style="margin-bottom: 1rem; font-size: 1.5rem; color:inherit;">Player Engagement</h3>
+                <p class="service-desc" style="opacity:0.8;">Omni-channel community moderation, ticketing, live ops monitoring, and sentiment analysis.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="portfolio" style="background: rgba(0,0,0,0.3);">
+        <div class="section-header fade-in-up">
+            <div class="section-subtitle">PROVEN RESULTS</div>
+            <h2 class="section-title">Client Success & Case Studies</h2>
+            <p style="max-width: 600px; margin: 0 auto; opacity: 0.8;">Explore how our testing frameworks protect major releases.</p>
+        </div>
+        
+        <div class="grid-3" id="publicPortfolioGrid">
+            <div class="case-study fade-in-up visible" style="background-image: url('https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80');">
+                <div class="case-content"><h3>Tactical FPS Live Ops</h3><p>Reduced Critical Post-Patch Bugs by 40%</p></div>
+            </div>
+            <div class="case-study fade-in-up visible" style="transition-delay: 0.1s; background-image: url('https://images.unsplash.com/photo-1605901309584-818e25960b8f?auto=format&fit=crop&w=800&q=80');">
+                <div class="case-content"><h3>Open World RPG Localization</h3><p>Simultaneous 12-Language Global Launch</p></div>
+            </div>
+            <div class="case-study fade-in-up visible" style="transition-delay: 0.2s; background-image: url('https://images.unsplash.com/photo-1552820728-8b83bb6b773f?auto=format&fit=crop&w=800&q=80');">
+                <div class="case-content"><h3>Mobile Battle Royale</h3><p>Automated Device Matrix Testing</p></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="stats" style="border-top: 1px solid var(--border-glass); border-bottom: 1px solid var(--border-glass);">
+        <div class="grid-4">
+            <div class="fade-in-up"><div class="stat-number" data-target="5">0</div><div class="stat-label">YEARS EXPERIENCE</div></div>
+            <div class="fade-in-up" style="transition-delay: 0.1s;"><div class="stat-number" data-target="25">0</div><div class="stat-label">CORE TEAM MEMBERS</div></div>
+            <div class="fade-in-up" style="transition-delay: 0.2s;"><div class="stat-number" data-target="2">0</div><div class="stat-label">GLOBAL STUDIOS</div></div>
+            <div class="fade-in-up" style="transition-delay: 0.3s;"><div class="stat-number" data-target="15">0</div><div class="stat-label">PROJECTS DELIVERED</div></div>
+        </div>
+    </section>
+
+    <section id="careers">
+        <div class="section-header fade-in-up">
+            <div class="section-subtitle">JOIN THE STARTUP</div>
+            <h2 class="section-title">Open Positions</h2>
+            <p style="max-width: 600px; margin: 0 auto; opacity: 0.8;">We are looking for elite, hungry talent to join our growing engineering and QA teams.</p>
+        </div>
+        
+        <div class="grid-3" id="publicJobsContainer">
+            <div style="grid-column: 1 / -1; text-align: center; opacity: 0.8;">
+                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 2rem; margin-bottom: 1rem; color: var(--primary-neon);"></i>
+                <p>Loading active opportunities...</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="contact" style="background: rgba(0,0,0,0.4); border-top: 1px solid var(--border-glass);">
+        <div class="section-header fade-in-up">
+            <div class="section-subtitle">CLIENT PORTAL & INTAKE</div>
+            <h2 class="section-title">Let's Talk About Your Game</h2>
+        </div>
+        <div class="grid-2" style="max-width: 1200px; margin: 0 auto; align-items: stretch;">
+            <div class="glass-panel fade-in-up" style="padding: 3rem;">
+                <h3 style="font-size: 1.8rem; color: var(--primary-neon); border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 1rem; margin-bottom: 1.5rem;">Global Directory</h3>
+                <ul style="list-style: none;">
+                    <li style="margin-bottom: 1.5rem;"><span style="display: block; font-size: 0.8rem; opacity: 0.8;">HEADQUARTERS</span> <strong style="font-size: 1.2rem;">Pune, India</strong></li>
+                    <li style="margin-bottom: 1.5rem;"><span style="display: block; font-size: 0.8rem; opacity: 0.8;">TECHNICAL CONTACT</span> <strong style="font-size: 1.2rem;">abhijeetpande80@gmail.com</strong></li>
+                    <li><span style="display: block; font-size: 0.8rem; opacity: 0.8;">SECURE LINE</span> <strong style="font-size: 1.2rem;">+91-7755-999-216</strong></li>
+                </ul>
+            </div>
+            <div class="glass-panel fade-in-up" style="padding: 3rem; transition-delay: 0.2s;">
+                <form action="https://formspree.io/f/xvzypzeg" method="POST">
+                    <div class="form-group"><label>Name & Studio Name</label><input type="text" name="Studio_Name" class="form-control" required></div>
+                    <div class="form-group"><label>Preferred Time to Connect</label><input type="time" name="Preferred_Time" class="form-control" required></div>
+                    <div class="form-group">
+                        <label>Required Enterprise Service</label>
+                        <select name="Service_Required" class="form-control" required>
+                            <option value="" disabled selected>Select Discipline...</option>
+                            <option value="qa_testing">QA & Performance Testing</option>
+                            <option value="localization">Localization & LQA</option>
+                            <option value="player_support">Player Engagement</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="cta-btn" style="width: 100%; margin-top: 1rem;">Submit Request</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <div id="live-chat" title="Chat with NexusBot"><i class="fa-solid fa-robot"></i></div>
+
+    <div id="chatWindow" class="chat-window">
+        <div class="chat-header">
+            <div><i class="fa-solid fa-bolt" style="margin-right: 8px;"></i> NexusBot</div>
+            <i class="fa-solid fa-times" id="closeChat" style="cursor: pointer; color:#fff;"></i>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">*Beep boop*. I'm NexusBot. Basically Alexa, but with a better sense of humor and fewer corporate overlords. How can I help you squash bugs today?</div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="chatInputBox" placeholder="Ask about services, pricing, or jokes...">
+            <button id="sendChatBtn"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="applyModal">
+        <div class="modal-content">
+            <i class="fa-solid fa-times close-btn" onclick="closeModal()"></i>
+            <h2 style="margin-bottom: 0.5rem; color: var(--primary-neon);" id="modalJobTitle">Apply for Role</h2>
+            <p style="opacity: 0.8; font-size: 0.9rem; margin-bottom: 2rem;">Submit your details securely to our HR system.</p>
+            
+            <form id="applicationForm">
+                <input type="hidden" id="applyJobId"><input type="hidden" id="applyJobName">
+                <div class="form-group"><label>Full Name</label><input type="text" id="appName" class="form-control" required></div>
+                <div class="form-group"><label>Email Address</label><input type="email" id="appEmail" class="form-control" required></div>
+                <div class="form-group"><label>Portfolio / LinkedIn URL</label><input type="url" id="appLink" class="form-control" required></div>
+                <button type="submit" class="cta-btn" style="width: 100%;">Submit Application</button>
+            </form>
+        </div>
+    </div>
+
+    <footer id="mainFooter" style="background: #000; padding: 4rem 5%; text-align: center;">
+        <h3 style="color: #fff; margin-bottom: 1rem; font-size: 1.8rem; font-family: 'Rajdhani';">Join the Nexus Startup Brief</h3>
+        <p style="color: var(--text-muted); margin-bottom: 2rem;">Get monthly insights on QA automation, agile development, and startup growth.</p>
+        <div style="display: flex; justify-content: center; max-width: 500px; margin: 0 auto; gap: 10px;">
+            <input type="email" id="newsletterEmail" class="form-control" placeholder="Enter your email..." required style="margin-bottom: 0; width: 70%;">
+            <button id="subscribeBtn" class="cta-btn" onclick="handleSubscribe()" style="padding: 0.8rem 1.5rem; width: 30%;">Subscribe</button>
+        </div>
+        <p style="color: rgba(255,255,255,0.2); font-size: 0.8rem; margin-top: 4rem;">© 2026 Nexus Global Operations. Built with passion in India.</p>
+    </footer>
+
+    <script>
+        // 1. PRELOADER & SCROLL
+        window.addEventListener('load', () => { setTimeout(() => { const p = document.getElementById('preloader'); p.style.opacity = '0'; setTimeout(() => p.style.display = 'none', 800); }, 1000); });
+        window.addEventListener('scroll', () => { const s = document.documentElement.scrollTop; const h = document.documentElement.scrollHeight - document.documentElement.clientHeight; document.getElementById('scroll-progress').style.width = `${s / h * 100}%`; });
+
+        // 2. CMS SECTION-BY-SECTION STYLER & UPLOADS
+        document.addEventListener("DOMContentLoaded", () => {
+            const root = document.documentElement; 
+            
+            // Themes
+            const theme = localStorage.getItem('nx_themeSelect');
+            if (theme === 'midnight') { root.style.setProperty('--bg-main', '#0b001a'); root.style.setProperty('--primary-neon', '#b300ff'); root.style.setProperty('--secondary-neon', '#ff007f'); root.style.setProperty('--bg-glass', 'rgba(30, 10, 50, 0.6)'); } 
+            else if (theme === 'obsidian') { root.style.setProperty('--bg-main', '#0a0a0a'); root.style.setProperty('--primary-neon', '#ffaa00'); root.style.setProperty('--secondary-neon', '#ffd700'); root.style.setProperty('--bg-glass', 'rgba(20, 20, 20, 0.8)'); }
+
+            const globalBg = localStorage.getItem('nx_globalBgColor');
+            if(globalBg) { root.style.setProperty('--bg-main', globalBg); document.body.style.backgroundColor = globalBg; }
+            
+            const pColor = localStorage.getItem('nx_primaryColor');
+            if (pColor) root.style.setProperty('--primary-neon', pColor);
+
+            // APPLIES UPLOADED BACKGROUND IMAGES TO SPECIFIC SECTIONS (BRUTAL OVERRIDE)
+            const applyBgImage = (elementId, localKey, isOverlay = false) => {
+                const bgData = localStorage.getItem(localKey);
+                if (bgData && bgData.trim() !== "") {
+                    const el = document.getElementById(elementId);
+                    if (el) {
+                        el.style.backgroundColor = 'transparent'; 
+                        if (isOverlay) {
+                            el.style.background = `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.9)), url('${bgData}')`;
+                        } else {
+                            el.style.background = `url('${bgData}')`;
+                        }
+                        el.style.backgroundSize = 'cover';
+                        el.style.backgroundPosition = 'center';
+                        el.style.backgroundAttachment = 'fixed'; 
+                    }
+                }
+            };
+
+            applyBgImage('home', 'nx_heroBgData', true);
+            applyBgImage('services', 'nx_centerBgData', true);
+            applyBgImage('mainFooter', 'nx_footerBgData', true);
+
+            // Pull Uploaded 'Our Story' Image
+            const storyImg = localStorage.getItem('nx_storyImgData');
+            if (storyImg && storyImg !== "") {
+                const storyContainer = document.getElementById('storyImageContainer');
+                storyContainer.style.backgroundImage = `url('${storyImg}')`;
+                storyContainer.style.backgroundSize = 'cover';
+                storyContainer.style.backgroundPosition = 'center';
+                document.getElementById('storyImageFallbackIcon').style.display = 'none';
+            }
+
+            // Text Overrides
+            const hl = localStorage.getItem('nx_heroHeadline'); if (hl) document.querySelector('header h1').innerHTML = hl; 
+            const tl = localStorage.getItem('nx_heroTagline'); if (tl) document.querySelector('.emotional-tagline').innerText = tl;
+
+            // RENDER CUSTOM IMAGE CARDS (PORTFOLIO) FROM UPLOADS
+            const portfolioCards = JSON.parse(localStorage.getItem('nx_portfolio')) || [];
+            if(portfolioCards.length > 0) {
+                const portGrid = document.getElementById('publicPortfolioGrid');
+                portGrid.innerHTML = '';
+                portfolioCards.forEach((card, i) => {
+                    const delay = i * 0.1;
+                    portGrid.innerHTML += `
+                        <div class="case-study fade-in-up visible" style="transition-delay: ${delay}s; background-image: url('${card.img}');">
+                            <div class="case-content"><h3>${card.title}</h3><p>${card.subtitle}</p></div>
+                        </div>`;
+                });
+            }
+
+            // RENDER JOBS
+            let appliedJobs = JSON.parse(localStorage.getItem('nx_applied_jobs')) || [];
+            const jobsContainer = document.getElementById('publicJobsContainer');
+            const savedJobs = JSON.parse(localStorage.getItem('nx_jobs')) || [];
+            
+            if (savedJobs.length === 0) {
+                jobsContainer.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 3rem; background: var(--bg-glass); border-radius: 8px;"><h3 style="color: inherit;">No Open Roles Currently</h3><p style="opacity: 0.8;">Updates are pushed live from our HR administration system.</p></div>`;
+            } else {
+                jobsContainer.innerHTML = '';
+                savedJobs.forEach(job => {
+                    const hasApplied = appliedJobs.includes(job.id);
+                    const btnHtml = hasApplied 
+                        ? `<button class="cta-btn success" style="width: 100%;"><i class="fa-solid fa-check"></i> Application Submitted</button>`
+                        : `<button class="cta-btn" style="width: 100%;" onclick="openModal('${job.id}', '${job.title}')">Apply Now</button>`;
+
+                    jobsContainer.innerHTML += `
+                        <div class="glass-panel job-card fade-in-up visible">
+                            <h3 style="color:inherit;">${job.title}</h3>
+                            <div style="color: var(--primary-neon); font-size: 0.85rem; margin-bottom: 1rem;"><i class="fa-solid fa-layer-group"></i> ${job.dept} &nbsp;&nbsp; <i class="fa-solid fa-location-dot"></i> ${job.location}</div>
+                            <div class="job-desc" style="color:inherit; opacity:0.9;">${job.desc}</div>
+                            ${btnHtml}
+                        </div>`;
+                });
+            }
+
+            // Scroll Reveal
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) { entry.target.classList.add('visible'); observer.unobserve(entry.target); }
+                });
+            }, { threshold: 0.1 });
+            document.querySelectorAll('.fade-in-up').forEach(el => observer.observe(el));
+        });
+
+        // 3. ATS MODAL LOGIC
+        const modal = document.getElementById('applyModal');
+        function openModal(id, title) {
+            document.getElementById('applyJobId').value = id; document.getElementById('applyJobName').value = title;
+            document.getElementById('modalJobTitle').innerText = "Apply: " + title; modal.classList.add('active');
+        }
+        function closeModal() { modal.classList.remove('active'); }
+
+        document.getElementById('applicationForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const jobId = document.getElementById('applyJobId').value;
+            const application = { id: Date.now().toString(), jobId: jobId, jobName: document.getElementById('applyJobName').value, name: document.getElementById('appName').value, email: document.getElementById('appEmail').value, link: document.getElementById('appLink').value, date: new Date().toLocaleDateString() };
+
+            let allApps = JSON.parse(localStorage.getItem('nx_applications')) || [];
+            allApps.push(application); localStorage.setItem('nx_applications', JSON.stringify(allApps));
+            
+            let appliedJobs = JSON.parse(localStorage.getItem('nx_applied_jobs')) || [];
+            appliedJobs.push(jobId); localStorage.setItem('nx_applied_jobs', JSON.stringify(appliedJobs));
+
+            closeModal(); alert("Your application was submitted securely!"); location.reload();
+        });
+
+        // 4. CHATBOT LOGIC
+        const chatBtn = document.getElementById('live-chat'); const chatWindow = document.getElementById('chatWindow');
+        const closeChat = document.getElementById('closeChat'); const sendChatBtn = document.getElementById('sendChatBtn');
+        const chatInputBox = document.getElementById('chatInputBox'); const chatMessages = document.getElementById('chatMessages');
+
+        chatBtn.addEventListener('click', () => chatWindow.classList.toggle('active'));
+        closeChat.addEventListener('click', () => chatWindow.classList.remove('active'));
+
+        function appendMessage(sender, text, id = null) {
+            const msg = document.createElement('div');
+            msg.className = `message ${sender}`; msg.innerText = text;
+            if(id) msg.id = id;
+            chatMessages.appendChild(msg); chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function getBotResponse(input) {
+            const lower = input.toLowerCase();
+            if(lower.includes('price') || lower.includes('cost')) return "*Alexa Voice*: Pricing? As a startup, we're lean and competitive. Drop us a line below for a custom quote based on your exact needs!";
+            if(lower.includes('service') || lower.includes('do')) return "*Beep Boop*. I'm like a digital janitor. We clean up messy code. QA, localization, engineering, and player support. What's your poison?";
+            if(lower.includes('human') || lower.includes('contact') || lower.includes('talk')) return "Sigh. Typical human, wanting to talk to another human. Fine. Abhijeet is the boss around here. Fill out the Secure Pipeline form and he'll reach out. I'll just wait here in the void.";
+            if(lower.includes('joke')) return "Why do programmers prefer dark mode? Because light attracts bugs. *ba dum tss*. You're welcome.";
+            if(lower.includes('bug') || lower.includes('glitch')) return "Ah, 'features in disguise'! We love those. We hunt them down like digital terminators.";
+            return "I'm processing that... processing... Error 404: Sarcasm not found. My Alexa-brain didn't catch that. Try asking about 'services', 'pricing', or tell me a 'joke'.";
+        }
+
+        function handleSend() {
+            const text = chatInputBox.value.trim(); if(!text) return;
+            appendMessage('user', text); chatInputBox.value = '';
+            
+            const typingId = 'typing-' + Date.now();
+            appendMessage('bot', "Typing maliciously...", typingId);
+
+            setTimeout(() => {
+                const el = document.getElementById(typingId); if(el) el.remove();
+                appendMessage('bot', getBotResponse(text));
+            }, 800);
+        }
+        sendChatBtn.addEventListener('click', handleSend);
+        chatInputBox.addEventListener('keypress', (e) => { if(e.key === 'Enter') handleSend(); });
+
+        // 5. NEWSLETTER SUBSCRIPTION LOGIC
+        function handleSubscribe() {
+            const emailInput = document.getElementById('newsletterEmail');
+            const btn = document.getElementById('subscribeBtn');
+            
+            if(emailInput.value && emailInput.value.includes('@')) {
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> Subscribed!';
+                btn.style.background = 'rgba(57, 255, 20, 0.1)';
+                btn.style.color = 'var(--success)';
+                btn.style.border = '1px solid var(--success)';
+                btn.style.boxShadow = 'none';
+                
+                emailInput.value = '';
+                
+                setTimeout(() => {
+                    btn.innerHTML = 'Subscribe';
+                    btn.style.background = '';
+                    btn.style.color = '#000';
+                    btn.style.border = 'none';
+                }, 4000);
+            } else {
+                alert('Please enter a valid email address to subscribe.');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Admin | Secure Gateway</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #030305; --bg-glass: rgba(15, 15, 20, 0.7); --border-glass: rgba(0, 243, 255, 0.15);
+            --primary-neon: #00f3ff; --secondary-neon: #b300ff; --success: #39ff14; --danger: #ff0055;
+            --text-main: #e2e8f0; --text-muted: #94a3b8; --sidebar-width: 280px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+        h1, h2, h3, h4, .brand { font-family: 'Rajdhani', sans-serif; text-transform: uppercase; }
+
+        /* Login Overlay */
+        #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-main); z-index: 9999; display: flex; justify-content: center; align-items: center; }
+        .login-box { background: var(--bg-glass); border: 1px solid var(--border-glass); padding: 3rem; border-radius: 12px; width: 100%; max-width: 400px; text-align: center; }
+
+        /* Sidebar & Layout */
+        .sidebar { width: var(--sidebar-width); background: var(--bg-glass); border-right: 1px solid var(--border-glass); display: flex; flex-direction: column; z-index: 100; }
+        .brand { padding: 2rem; font-size: 2rem; font-weight: 700; color: var(--text-main); border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .brand span { color: var(--primary-neon); }
+        .nav-menu { padding: 1rem 0; display: flex; flex-direction: column; overflow-y: auto; }
+        .nav-item { padding: 1rem 2rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 1rem; transition: 0.3s; font-size: 0.95rem; }
+        .nav-item:hover, .nav-item.active { background: rgba(0, 243, 255, 0.1); color: var(--primary-neon); border-left: 3px solid var(--primary-neon); }
+        
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .topbar { height: 80px; background: var(--bg-glass); border-bottom: 1px solid var(--border-glass); display: flex; justify-content: space-between; align-items: center; padding: 0 3rem; }
+        .content-area { flex: 1; padding: 2.5rem 3rem; overflow-y: auto; scroll-behavior: smooth; }
+        .tab-content { display: none; } .tab-content.active { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* UI Elements */
+        .glass-card { background: var(--bg-glass); border: 1px solid var(--border-glass); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .section-header { font-size: 1.2rem; color: var(--primary-neon); margin-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center; }
+        .cms-section-block { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 6px; margin-bottom: 1.5rem; border-left: 3px solid var(--primary-neon); }
+        .cms-section-block h4 { color: #fff; margin-bottom: 1rem; font-size: 1.1rem; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+        .form-group { margin-bottom: 1.5rem; text-align: left; } .form-group.full { grid-column: span 2; }
+        label { display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.9rem; font-weight: 600; }
+        
+        input, select, textarea { width: 100%; padding: 0.9rem; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); color: var(--text-main); border-radius: 4px; }
+        input[type="color"] { padding: 0; height: 45px; cursor: pointer; border: none; }
+        input[type="file"] { padding: 0.7rem; font-size: 0.85rem; cursor: pointer; background: rgba(0,243,255,0.05); }
+        input:focus { outline: none; border-color: var(--primary-neon); }
+        
+        .btn { background: var(--primary-neon); color: #000; border: none; padding: 0.8rem 2rem; font-weight: bold; border-radius: 4px; cursor: pointer; text-transform: uppercase; width: 100%; transition: 0.3s; }
+        .btn:hover { box-shadow: 0 0 15px rgba(0,243,255,0.4); transform: translateY(-2px); }
+        .btn-outline { background: transparent; border: 1px solid var(--danger); color: var(--danger); width: auto; font-size: 0.8rem; padding: 0.5rem 1rem; cursor: pointer; }
+        
+        /* Data Table */
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        .data-table th { text-align: left; padding: 1rem; border-bottom: 2px solid var(--border-glass); color: var(--primary-neon); font-size: 0.9rem; text-transform: uppercase; }
+        .data-table td { padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.95rem; }
+        .badge { padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.75rem; font-weight: bold; background: rgba(0, 243, 255, 0.2); color: var(--primary-neon); border: 1px solid var(--primary-neon); }
+
+        /* Image Card Preview */
+        .image-card-preview { height: 200px; background-size: cover; background-position: center; border-radius: 12px; position: relative; display: flex; align-items: flex-end; padding: 1.5rem; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); }
+        .image-card-preview::before { content: ''; position: absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(transparent, rgba(0,0,0,0.9)); }
+        .image-card-preview .content { position: relative; z-index: 1; }
+        .image-card-preview h3 { color: #fff; font-size: 1.2rem; margin-bottom: 0.2rem; }
+        .image-card-preview p { color: var(--primary-neon); font-size: 0.8rem; font-weight: bold; }
+        .card-delete-btn { position: absolute; top: 10px; right: 10px; z-index: 10; background: rgba(0,0,0,0.6); border: 1px solid var(--danger); color: var(--danger); border-radius: 4px; padding: 0.4rem 0.8rem; cursor: pointer; }
+
+        /* Quill */
+        .ql-toolbar.ql-snow { background: rgba(0,0,0,0.5); border-color: rgba(255,255,255,0.1); border-radius: 4px 4px 0 0; }
+        .ql-container.ql-snow { border-color: rgba(255,255,255,0.1); background: rgba(0,0,0,0.3); color: #fff; min-height: 150px; font-family: 'Inter'; font-size: 0.95rem; border-radius: 0 0 4px 4px; }
+        .ql-snow .ql-stroke { stroke: var(--text-muted); } .ql-snow .ql-fill { fill: var(--text-muted); } .ql-snow .ql-picker { color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+    <div id="loginOverlay">
+        <div class="login-box">
+            <div class="brand" style="border:none; padding:0; margin-bottom:2rem;">NEXUS<span>ADMIN</span></div>
+            <div class="form-group"><label>Username</label><input type="text" id="adminUser" placeholder="admin"></div>
+            <div class="form-group"><label>Password</label><input type="password" id="adminPass" placeholder="nexus2026"></div>
+            <button class="btn" id="loginBtn">Access Portal</button>
+            <p id="loginError" style="color: var(--danger); font-size: 0.85rem; margin-top: 1rem; display: none;">Invalid credentials.</p>
+        </div>
+    </div>
+
+    <aside class="sidebar">
+        <div class="brand">NEXUS<span>ADMIN</span></div>
+        <div class="nav-menu">
+            <div class="nav-item active" onclick="switchTab('dashboard', this)"><i class="fa-solid fa-chart-line"></i> Dashboard</div>
+            <div class="nav-item" onclick="switchTab('cms', this)"><i class="fa-solid fa-pen-nib"></i> Edit Public Site</div>
+            <div class="nav-item" onclick="switchTab('portfolio', this)"><i class="fa-solid fa-images"></i> Portfolio & Cards</div>
+            <div class="nav-item" onclick="switchTab('careers', this)"><i class="fa-solid fa-briefcase"></i> Post Jobs</div>
+            <div class="nav-item" onclick="switchTab('ats', this)"><i class="fa-solid fa-users"></i> Applications (ATS)</div>
+            <a href="index.html" target="_blank" class="nav-item" style="margin-top: auto; border-top: 1px solid rgba(255,255,255,0.1);"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open Live Site</a>
+        </div>
+    </aside>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <h3>Enterprise ERP Hub</h3>
+            <div style="font-weight: 600;">Abhijeet Pande <span style="color:var(--primary-neon); font-size:0.8rem;">(Super Admin)</span></div>
+        </header>
+
+        <div class="content-area">
+            
+            <section id="dashboard" class="tab-content active">
+                <h2 style="margin-bottom: 2rem;">Overview</h2>
+                <div class="grid-2">
+                    <div class="glass-card" style="text-align: center;">
+                        <h4 style="color: var(--text-muted);">Active Jobs Posted</h4>
+                        <p style="font-size: 3rem; color: var(--secondary-neon);" id="dashJobCount">0</p>
+                    </div>
+                    <div class="glass-card" style="text-align: center;">
+                        <h4 style="color: var(--text-muted);">Applications Received</h4>
+                        <p style="font-size: 3rem; color: var(--success);" id="dashAppCount">0</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="cms" class="tab-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <div><h2>Storefront Customizer</h2></div>
+                    <button class="btn" id="saveCmsBtn" style="width: auto;"><i class="fa-solid fa-cloud-arrow-up"></i> Publish Live</button>
+                </div>
+                <p id="cmsStatusMsg" style="color: var(--success); font-weight: bold; margin-bottom: 1rem; height: 20px;"></p>
+                
+                <div class="glass-card">
+                    <h3 class="section-header">Global Theme</h3>
+                    <div class="grid-3">
+                        <div class="form-group">
+                            <label>Aesthetic Preset</label>
+                            <select id="themeSelect">
+                                <option value="dark">Dark Cinematic (Default)</option>
+                                <option value="neon">Cyberpunk Neon</option>
+                                <option value="midnight">Midnight Purple (Aesthetic)</option>
+                                <option value="obsidian">Obsidian Gold (Aesthetic)</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Primary Accent</label><input type="color" id="primaryColor" value="#00f3ff"></div>
+                        <div class="form-group"><label>Base Background</label><input type="color" id="globalBgColor" value="#030305"></div>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <h3 class="section-header">Section Backgrounds (Image Upload)</h3>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">Upload images to customize the Header, Center, Footer, and Story backgrounds. (Max 1MB per image to prevent memory limits).</p>
+                    
+                    <div class="grid-2">
+                        <div class="cms-section-block">
+                            <h4>1. Header (Hero) Background</h4>
+                            <input type="file" id="heroBgUpload" accept="image/*">
+                        </div>
+                        <div class="cms-section-block">
+                            <h4>2. Center (Services) Background</h4>
+                            <input type="file" id="centerBgUpload" accept="image/*">
+                        </div>
+                        <div class="cms-section-block">
+                            <h4>3. Footer Background</h4>
+                            <input type="file" id="footerBgUpload" accept="image/*">
+                        </div>
+                        <div class="cms-section-block">
+                            <h4>4. Our Story (Graphic) Upload</h4>
+                            <input type="file" id="storyImgUpload" accept="image/*">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <h3 class="section-header">Hero Text</h3>
+                    <div class="grid-2">
+                        <div class="form-group full"><label>Main Headline</label><input type="text" id="heroHeadline" placeholder="Powering the Future of Gaming"></div>
+                        <div class="form-group full"><label>Tagline</label><textarea id="heroTagline" style="min-height: 80px;"></textarea></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="portfolio" class="tab-content">
+                <h2 style="margin-bottom: 2rem;">Image Cards & Case Studies</h2>
+                <div class="glass-card">
+                    <h3 class="section-header">Design New Image Card</h3>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Card Title</label><input type="text" id="cardTitle" placeholder="e.g. Tactical FPS Live Ops"></div>
+                        <div class="form-group"><label>Subtitle / Metric</label><input type="text" id="cardSubtitle" placeholder="e.g. Reduced Bugs by 40%"></div>
+                        <div class="form-group full">
+                            <label>Upload Card Background <span style="font-weight:normal; opacity:0.7;">(Max 1MB)</span></label>
+                            <input type="file" id="cardImageUpload" accept="image/*">
+                        </div>
+                        <div class="form-group full"><button class="btn" id="addCardBtn"><i class="fa-solid fa-plus"></i> Add to Live Portfolio</button></div>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <h3 class="section-header">Live Portfolio Overview</h3>
+                    <div class="grid-3" id="adminCardsList"></div>
+                </div>
+            </section>
+
+            <section id="careers" class="tab-content">
+                <h2 style="margin-bottom: 2rem;">HR & Careers Management</h2>
+                <div class="glass-card">
+                    <h3 class="section-header">Draft New Job</h3>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Job Title</label><input type="text" id="jobTitle" placeholder="e.g. Senior QA Engineer"></div>
+                        <div class="form-group"><label>Department</label><input type="text" id="jobDept" placeholder="e.g. Engineering"></div>
+                        <div class="form-group"><label>Location</label><input type="text" id="jobLocation" placeholder="e.g. Remote"></div>
+                        <div class="form-group full"><label>Job Description & Requirements (Rich Text)</label><div id="editor-container"></div></div>
+                        <div class="form-group full"><button class="btn" id="postJobBtn">Publish Job to Website</button></div>
+                    </div>
+                </div>
+                <div class="glass-card">
+                    <h3 class="section-header">Live Postings</h3>
+                    <div id="activeJobsList" style="display: flex; flex-direction: column; gap: 1rem;"></div>
+                </div>
+            </section>
+
+            <section id="ats" class="tab-content">
+                <h2 style="margin-bottom: 2rem;">Applicant Tracking System</h2>
+                <div class="glass-card">
+                    <h3 class="section-header">Recent Submissions</h3>
+                    <table class="data-table">
+                        <thead><tr><th>Applicant Name</th><th>Role Applied For</th><th>Email / Contact</th><th>Resume / Link</th><th>Date</th></tr></thead>
+                        <tbody id="applicationsTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script>
+        // --- LOGIN LOGIC ---
+        if(sessionStorage.getItem('nexusAdminAuth') === 'true') { document.getElementById('loginOverlay').style.display = 'none'; }
+        document.getElementById('loginBtn').addEventListener('click', () => {
+            if(document.getElementById('adminUser').value === "admin" && document.getElementById('adminPass').value === "nexus2026") {
+                sessionStorage.setItem('nexusAdminAuth', 'true'); document.getElementById('loginOverlay').style.display = 'none';
+            } else { document.getElementById('loginError').style.display = 'block'; }
+        });
+
+        // --- TAB SWITCHER ---
+        function switchTab(tabId, element) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            element.classList.add('active'); document.getElementById(tabId).classList.add('active');
+        }
+
+        // --- QUILL INITIALIZATION ---
+        var quill = new Quill('#editor-container', { theme: 'snow', placeholder: 'Write job requirements...', modules: { toolbar: [ ['bold', 'italic', 'underline'], [{'list': 'ordered'}, {'list': 'bullet'}], ['link'] ] } });
+
+        // --- FILE UPLOAD TO BASE64 HELPER ---
+        let currentUploadedStoryImg = localStorage.getItem('nx_storyImgData') || "";
+        let currentUploadedHeroBg = localStorage.getItem('nx_heroBgData') || "";
+        let currentUploadedCenterBg = localStorage.getItem('nx_centerBgData') || "";
+        let currentUploadedFooterBg = localStorage.getItem('nx_footerBgData') || "";
+
+        function setupImageUpload(inputId, callback) {
+            const inputEl = document.getElementById(inputId);
+            if (!inputEl) return;
+            inputEl.addEventListener('change', function() {
+                if(this.files && this.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) { callback(e.target.result); };
+                    reader.readAsDataURL(this.files[0]);
+                }
+            });
+        }
+
+        setupImageUpload('storyImgUpload', (data) => currentUploadedStoryImg = data);
+        setupImageUpload('heroBgUpload', (data) => currentUploadedHeroBg = data);
+        setupImageUpload('centerBgUpload', (data) => currentUploadedCenterBg = data);
+        setupImageUpload('footerBgUpload', (data) => currentUploadedFooterBg = data);
+
+        // --- CMS LOGIC ---
+        const cmsFields = ['themeSelect', 'primaryColor', 'globalBgColor', 'heroHeadline', 'heroTagline'];
+        cmsFields.forEach(id => { const saved = localStorage.getItem('nx_' + id); if(saved) document.getElementById(id).value = saved; });
+        
+        document.getElementById('saveCmsBtn').addEventListener('click', () => {
+            try {
+                // Save Texts and Colors
+                cmsFields.forEach(id => localStorage.setItem('nx_' + id, document.getElementById(id).value));
+                
+                // Save the Base64 Uploaded Images
+                if (currentUploadedStoryImg) localStorage.setItem('nx_storyImgData', currentUploadedStoryImg);
+                if (currentUploadedHeroBg) localStorage.setItem('nx_heroBgData', currentUploadedHeroBg);
+                if (currentUploadedCenterBg) localStorage.setItem('nx_centerBgData', currentUploadedCenterBg);
+                if (currentUploadedFooterBg) localStorage.setItem('nx_footerBgData', currentUploadedFooterBg);
+
+                document.getElementById('cmsStatusMsg').textContent = "✔ Backgrounds & Content pushed to public site.";
+                document.getElementById('cmsStatusMsg').style.color = "var(--success)";
+                setTimeout(() => document.getElementById('cmsStatusMsg').textContent = '', 3000);
+            } catch (e) {
+                console.error(e);
+                document.getElementById('cmsStatusMsg').textContent = "❌ Error: One of your uploaded images is too large for browser memory. Please use a smaller image.";
+                document.getElementById('cmsStatusMsg').style.color = "var(--danger)";
+            }
+        });
+
+        // --- PORTFOLIO IMAGE CARDS LOGIC WITH UPLOAD ---
+        let portfolioCards = JSON.parse(localStorage.getItem('nx_portfolio')) || [];
+        function renderCards() {
+            const list = document.getElementById('adminCardsList'); list.innerHTML = '';
+            if(portfolioCards.length === 0) { list.innerHTML = '<p style="color: var(--text-muted); grid-column: 1/-1;">No custom cards added. Live site is showing defaults.</p>'; return; }
+            portfolioCards.forEach((card, index) => {
+                list.innerHTML += `<div class="image-card-preview" style="background-image: url('${card.img}');"><button class="card-delete-btn" onclick="deleteCard(${index})"><i class="fa-solid fa-trash"></i></button><div class="content"><h3>${card.title}</h3><p>${card.subtitle}</p></div></div>`;
+            });
+        }
+
+        document.getElementById('addCardBtn').addEventListener('click', () => {
+            try {
+                const title = document.getElementById('cardTitle').value;
+                const subtitle = document.getElementById('cardSubtitle').value;
+                const fileInput = document.getElementById('cardImageUpload');
+                
+                if(!title || !fileInput.files || fileInput.files.length === 0) return alert("Title and Background Image Upload are required.");
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    portfolioCards.push({ title, subtitle, img: e.target.result });
+                    localStorage.setItem('nx_portfolio', JSON.stringify(portfolioCards));
+                    
+                    document.getElementById('cardTitle').value = ''; document.getElementById('cardSubtitle').value = ''; fileInput.value = '';
+                    renderCards(); alert("Card deployed to live site!");
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            } catch (e) {
+                alert("Error saving card. Image might be too large.");
+            }
+        });
+
+        function deleteCard(index) { portfolioCards.splice(index, 1); localStorage.setItem('nx_portfolio', JSON.stringify(portfolioCards)); renderCards(); }
+        renderCards();
+
+        // --- CAREERS LOGIC ---
+        let jobs = JSON.parse(localStorage.getItem('nx_jobs')) || [];
+        function renderJobs() {
+            const list = document.getElementById('activeJobsList'); list.innerHTML = ''; document.getElementById('dashJobCount').innerText = jobs.length;
+            if(jobs.length === 0) return list.innerHTML = '<p style="color: var(--text-muted);">No live jobs posted.</p>';
+            jobs.forEach((job, index) => { list.innerHTML += `<div style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; border-left: 3px solid var(--primary-neon);"><div><h3 style="color: #fff;">${job.title}</h3><p style="color: var(--text-muted); font-size: 0.9rem;">${job.dept} | ${job.location}</p></div><button class="btn-outline" onclick="deleteJob(${index})">Remove</button></div>`; });
+        }
+        document.getElementById('postJobBtn').addEventListener('click', () => {
+            const title = document.getElementById('jobTitle').value; const dept = document.getElementById('jobDept').value; const loc = document.getElementById('jobLocation').value; const descHtml = quill.root.innerHTML; 
+            if(!title || !loc || quill.getText().trim() === '') return alert("Please fill all fields.");
+            jobs.push({ id: 'job_' + Date.now(), title, dept, location: loc, desc: descHtml }); localStorage.setItem('nx_jobs', JSON.stringify(jobs));
+            document.getElementById('jobTitle').value = ''; document.getElementById('jobLocation').value = ''; quill.setContents([]); renderJobs();
+        });
+        function deleteJob(index) { jobs.splice(index, 1); localStorage.setItem('nx_jobs', JSON.stringify(jobs)); renderJobs(); }
+        renderJobs();
+
+        // --- APPLICATIONS (ATS) LOGIC ---
+        function renderApplications() {
+            const tbody = document.getElementById('applicationsTableBody'); const apps = JSON.parse(localStorage.getItem('nx_applications')) || []; document.getElementById('dashAppCount').innerText = apps.length;
+            if (apps.length === 0) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No applications received yet.</td></tr>'; return; }
+            tbody.innerHTML = ''; apps.reverse().forEach(app => { tbody.innerHTML += `<tr><td style="color: #fff; font-weight: 600;">${app.name}</td><td><span class="badge">${app.jobName}</span></td><td><a href="mailto:${app.email}" style="color: var(--text-muted);">${app.email}</a></td><td><a href="${app.link}" target="_blank" style="color: var(--primary-neon); text-decoration: underline;"><i class="fa-solid fa-link"></i> View Link</a></td><td style="color: var(--text-muted);">${app.date}</td></tr>`; });
+        }
+        renderApplications();
+    </script>
+</body>
+</html>
